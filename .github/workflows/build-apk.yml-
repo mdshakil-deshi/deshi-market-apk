@@ -1,0 +1,58 @@
+name: Build Deshi Market APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Create Capacitor WebView App
+        run: |
+          mkdir -p app && cd app
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Deshi Market" "com.deshimarket.app" --web-dir=www
+          mkdir -p www
+          cat << 'EOF' > www/index.html
+          <!doctype html>
+          <html>
+            <head>
+              <meta charset="utf-8" />
+              <meta http-equiv="refresh" content="0; url=https://zippy-meringue-03d246.netlify.app/" />
+            </head>
+            <body>
+              <script>window.location.replace("https://zippy-meringue-03d246.netlify.app/");</script>
+            </body>
+          </html>
+          EOF
+          npx cap add android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: deshi-market-debug-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          
